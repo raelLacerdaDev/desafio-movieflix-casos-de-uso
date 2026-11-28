@@ -1,5 +1,6 @@
 package com.devsuperior.movieflix.controllers;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -115,6 +116,31 @@ public class ReviewResourceIT {
 		result.andExpect(jsonPath("$.userId").isNotEmpty());
 		result.andExpect(jsonPath("$.userName").isNotEmpty());
 		result.andExpect(jsonPath("$.userEmail").value(memberUsername));
+	}
+
+	@Test
+	public void movieReviewsShouldIncludeNewReviewWithAuthenticatedAuthor() throws Exception {
+		String memberToken = tokenUtil.obtainAccessToken(mockMvc, memberUsername, memberPassword);
+		String visitorToken = tokenUtil.obtainAccessToken(mockMvc, visitorUsername, visitorPassword);
+		ReviewDTO review = new ReviewDTO();
+		review.setText("Avaliação registrada pelo membro");
+		review.setMovieId(1L);
+		review.setUserId(1L);
+		review.setUserEmail(visitorUsername);
+
+		mockMvc.perform(post("/reviews")
+				.header("Authorization", "Bearer " + memberToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(review)))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.userEmail").value(memberUsername));
+
+		mockMvc.perform(get("/movies/1/reviews")
+				.header("Authorization", "Bearer " + visitorToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].userName").value("Bob"))
+				.andExpect(jsonPath("$[2].text").value(review.getText()))
+				.andExpect(jsonPath("$[2].userName").value("Ana"));
 	}
 
 	@Test

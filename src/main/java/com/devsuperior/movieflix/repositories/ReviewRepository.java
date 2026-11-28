@@ -1,0 +1,14 @@
+package com.devsuperior.movieflix.repositories;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.devsuperior.movieflix.entities.Review;
+
+public interface ReviewRepository extends JpaRepository<Review, Long> {
+
+    @EntityGraph(attributePaths = "user")
+    List<Review> findAllByMovieIdOrderById(Long movieId);
+}
